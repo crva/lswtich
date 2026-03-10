@@ -17,9 +17,12 @@ func main() {
 
 	// Create application with options
 	err := wails.Run(&options.App{
-		Title:  "lswitch",
-		Width:  1024,
-		Height: 768,
+		Title:         "lswitch",
+		Width:         500,
+		Height:        500,
+		DisableResize: true,
+		MaxWidth:      500,
+		MaxHeight:     500,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
