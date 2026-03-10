@@ -11,7 +11,9 @@ type Account = {
 };
 
 function App() {
-  const [resultText, setResultText] = useState("Please enter your name below 👇");
+  const [resultText, setResultText] = useState(
+    "Please enter your name below 👇",
+  );
   const [name, setName] = useState("");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -95,11 +97,16 @@ function App() {
       accountPassword: acc.password,
     } as any;
 
-    StartV1(opts).then(updateResultText).catch((e: any) => updateResultText(String(e)));
+    StartV1(opts)
+      .then(updateResultText)
+      .catch((e: any) => updateResultText(String(e)));
   }
 
   return (
-    <div id="App" className="min-h-screen flex flex-col items-center justify-start p-6 bg-gray-900 text-white">
+    <div
+      id="App"
+      className="min-h-screen flex flex-col items-center justify-start p-6 bg-gray-900 text-white"
+    >
       <img src={logo} id="logo" alt="logo" className="h-24 mb-4" />
 
       <div className="max-w-2xl w-full bg-gray-800 p-6 rounded-lg shadow-md">
@@ -117,10 +124,16 @@ function App() {
             type="text"
             placeholder="Your name (for greeting)"
           />
-          <button className="btn bg-indigo-600 px-3 py-2 rounded" onClick={greet}>
+          <button
+            className="btn bg-indigo-600 px-3 py-2 rounded"
+            onClick={greet}
+          >
             Greet
           </button>
-          <button className="btn bg-green-600 px-3 py-2 rounded" onClick={() => setShowAdd(true)}>
+          <button
+            className="btn bg-green-600 px-3 py-2 rounded"
+            onClick={() => setShowAdd(true)}
+          >
             Add Account
           </button>
         </div>
@@ -129,28 +142,52 @@ function App() {
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-semibold">Accounts</div>
             <div>
-              <button className="bg-yellow-600 px-3 py-1 rounded mr-2" onClick={() => { setAccounts([]); setSelectedId(null); }}>
+              <button
+                className="bg-yellow-600 px-3 py-1 rounded mr-2"
+                onClick={() => {
+                  setAccounts([]);
+                  setSelectedId(null);
+                }}
+              >
                 Clear All
               </button>
-              <button className="bg-blue-600 px-3 py-1 rounded" onClick={startWithSelected}>
+              <button
+                className="bg-blue-600 px-3 py-1 rounded"
+                onClick={startWithSelected}
+              >
                 Start with Selected
               </button>
             </div>
           </div>
 
           <div className="space-y-2">
-            {accounts.length === 0 && <div className="text-gray-400">No accounts yet.</div>}
+            {accounts.length === 0 && (
+              <div className="text-gray-400">No accounts yet.</div>
+            )}
             {accounts.map((a) => (
-              <div key={a.id} className={`flex items-center justify-between p-2 rounded ${selectedId === a.id ? 'bg-gray-700' : 'bg-gray-800'}`}>
+              <div
+                key={a.id}
+                className={`flex items-center justify-between p-2 rounded ${selectedId === a.id ? "bg-gray-700" : "bg-gray-800"}`}
+              >
                 <label className="flex items-center gap-3">
-                  <input type="radio" name="selectedAccount" checked={selectedId === a.id} onChange={() => setSelectedId(a.id)} />
+                  <input
+                    type="radio"
+                    name="selectedAccount"
+                    checked={selectedId === a.id}
+                    onChange={() => setSelectedId(a.id)}
+                  />
                   <div>
                     <div className="font-medium">{a.name}</div>
                     <div className="text-xs text-gray-400">{a.username}</div>
                   </div>
                 </label>
                 <div className="flex items-center gap-2">
-                  <button className="bg-red-600 px-2 py-1 rounded text-sm" onClick={() => deleteAccount(a.id)}>Delete</button>
+                  <button
+                    className="bg-red-600 px-2 py-1 rounded text-sm"
+                    onClick={() => deleteAccount(a.id)}
+                  >
+                    Delete
+                  </button>
                 </div>
               </div>
             ))}
@@ -162,12 +199,38 @@ function App() {
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
           <div className="bg-gray-800 p-6 rounded w-full max-w-md">
             <h3 className="text-lg mb-3">Add Account</h3>
-            <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Account name (optional)" className="w-full mb-2 p-2 rounded bg-gray-700" />
-            <input value={newUser} onChange={(e) => setNewUser(e.target.value)} placeholder="Username" className="w-full mb-2 p-2 rounded bg-gray-700" />
-            <input value={newPass} onChange={(e) => setNewPass(e.target.value)} placeholder="Password" type="password" className="w-full mb-4 p-2 rounded bg-gray-700" />
+            <input
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Account name (optional)"
+              className="w-full mb-2 p-2 rounded bg-gray-700"
+            />
+            <input
+              value={newUser}
+              onChange={(e) => setNewUser(e.target.value)}
+              placeholder="Username"
+              className="w-full mb-2 p-2 rounded bg-gray-700"
+            />
+            <input
+              value={newPass}
+              onChange={(e) => setNewPass(e.target.value)}
+              placeholder="Password"
+              type="password"
+              className="w-full mb-4 p-2 rounded bg-gray-700"
+            />
             <div className="flex justify-end gap-2">
-              <button className="px-3 py-1 rounded bg-gray-600" onClick={cancelNewAccount}>Cancel</button>
-              <button className="px-3 py-1 rounded bg-green-600" onClick={saveNewAccount}>Save</button>
+              <button
+                className="px-3 py-1 rounded bg-gray-600"
+                onClick={cancelNewAccount}
+              >
+                Cancel
+              </button>
+              <button
+                className="px-3 py-1 rounded bg-green-600"
+                onClick={saveNewAccount}
+              >
+                Save
+              </button>
             </div>
           </div>
         </div>
