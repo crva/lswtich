@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import logo from "./assets/images/logo-universal.png";
-import "./App.css";
-import { Greet, StartV1 } from "../wailsjs/go/main/App";
+import { StartV1 } from "../wailsjs/go/main/App";
 
 type Account = {
   id: number;
@@ -11,10 +9,7 @@ type Account = {
 };
 
 function App() {
-  const [resultText, setResultText] = useState(
-    "Please enter your name below 👇",
-  );
-  const [name, setName] = useState("");
+  const [resultText, setResultText] = useState("");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -40,11 +35,6 @@ function App() {
   }, [accounts]);
 
   const updateResultText = (result: string) => setResultText(result);
-  const updateName = (e: any) => setName(e.target.value);
-
-  function greet() {
-    Greet(name).then(updateResultText);
-  }
 
   function saveNewAccount() {
     const acc: Account = {
@@ -103,71 +93,45 @@ function App() {
   }
 
   return (
-    <div
-      id="App"
-      className="min-h-screen flex flex-col items-center justify-start p-6 bg-gray-900 text-white"
-    >
-      <img src={logo} id="logo" alt="logo" className="h-24 mb-4" />
-
-      <div className="max-w-2xl w-full bg-gray-800 p-6 rounded-lg shadow-md">
-        <div id="result" className="result mb-4 text-sm text-gray-200">
+    <div id="App" className="min-h-screen flex items-center justify-center p-6">
+      <div className="max-w-xl w-full bg-slate-800 p-6 rounded-xl shadow-lg text-slate-100">
+        <div id="result" className="mb-4 text-sm text-slate-300">
           {resultText}
         </div>
 
         <div className="mb-4 flex gap-2">
-          <input
-            id="name"
-            className="input flex-1 p-2 rounded bg-gray-700 border border-gray-600"
-            onChange={updateName}
-            autoComplete="off"
-            name="input"
-            type="text"
-            placeholder="Your name (for greeting)"
-          />
+          <div className="flex-1 text-sm text-slate-300">
+            Manage your accounts below.
+          </div>
           <button
-            className="btn bg-indigo-600 px-3 py-2 rounded"
-            onClick={greet}
-          >
-            Greet
-          </button>
-          <button
-            className="btn bg-green-600 px-3 py-2 rounded"
+            className="bg-green-600 text-white px-4 py-2 rounded shadow"
             onClick={() => setShowAdd(true)}
           >
-            Add Account
+            Add
           </button>
         </div>
 
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
             <div className="text-sm font-semibold">Accounts</div>
-            <div>
+            <div className="flex items-center gap-2">
               <button
-                className="bg-yellow-600 px-3 py-1 rounded mr-2"
-                onClick={() => {
-                  setAccounts([]);
-                  setSelectedId(null);
-                }}
-              >
-                Clear All
-              </button>
-              <button
-                className="bg-blue-600 px-3 py-1 rounded"
+                className="bg-blue-600 text-white px-3 py-1 rounded"
                 onClick={startWithSelected}
               >
-                Start with Selected
+                Log In
               </button>
             </div>
           </div>
 
           <div className="space-y-2">
             {accounts.length === 0 && (
-              <div className="text-gray-400">No accounts yet.</div>
+              <div className="text-slate-400">No accounts yet.</div>
             )}
             {accounts.map((a) => (
               <div
                 key={a.id}
-                className={`flex items-center justify-between p-2 rounded ${selectedId === a.id ? "bg-gray-700" : "bg-gray-800"}`}
+                className={`flex items-center justify-between p-2 rounded ${selectedId === a.id ? "bg-slate-700" : "bg-slate-800"}`}
               >
                 <label className="flex items-center gap-3">
                   <input
@@ -178,12 +142,12 @@ function App() {
                   />
                   <div>
                     <div className="font-medium">{a.name}</div>
-                    <div className="text-xs text-gray-400">{a.username}</div>
+                    <div className="text-xs text-slate-400">{a.username}</div>
                   </div>
                 </label>
                 <div className="flex items-center gap-2">
                   <button
-                    className="bg-red-600 px-2 py-1 rounded text-sm"
+                    className="bg-red-600 text-white px-2 py-1 rounded text-sm"
                     onClick={() => deleteAccount(a.id)}
                   >
                     Delete
@@ -196,37 +160,37 @@ function App() {
       </div>
 
       {showAdd && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="bg-gray-800 p-6 rounded w-full max-w-md">
-            <h3 className="text-lg mb-3">Add Account</h3>
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-60">
+          <div className="bg-slate-900 p-6 rounded-lg w-full max-w-md shadow-md text-slate-100">
+            <h3 className="text-lg mb-3 text-slate-100">Add Account</h3>
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Account name (optional)"
-              className="w-full mb-2 p-2 rounded bg-gray-700"
+              className="w-full mb-2 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
             />
             <input
               value={newUser}
               onChange={(e) => setNewUser(e.target.value)}
               placeholder="Username"
-              className="w-full mb-2 p-2 rounded bg-gray-700"
+              className="w-full mb-2 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
             />
             <input
               value={newPass}
               onChange={(e) => setNewPass(e.target.value)}
               placeholder="Password"
               type="password"
-              className="w-full mb-4 p-2 rounded bg-gray-700"
+              className="w-full mb-4 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
             />
             <div className="flex justify-end gap-2">
               <button
-                className="px-3 py-1 rounded bg-gray-600"
+                className="px-3 py-1 rounded bg-slate-700 text-slate-200"
                 onClick={cancelNewAccount}
               >
                 Cancel
               </button>
               <button
-                className="px-3 py-1 rounded bg-green-600"
+                className="px-3 py-1 rounded bg-green-600 text-white"
                 onClick={saveNewAccount}
               >
                 Save
