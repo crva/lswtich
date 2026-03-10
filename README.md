@@ -4,7 +4,7 @@ This minimal MVP automates signing out and signing back into the Riot Client on 
 
 Setup
 
-- Edit [credentials.txt](credentials.txt) in the project root: first line = username, second line = password.
+- Provide credentials via the frontend UI (Accounts) or extend the frontend to pass `accountUsername` and `accountPassword` in the `StartV1` options.
 
 Quick run
 
@@ -12,7 +12,7 @@ Quick run
 go run .
 ```
 
-This runs the default sign-out flow (percentage-based offsets) and — if `credentials.txt` contains a username/password — attempts to type them and press Enter.
+This runs the default sign-out flow (percentage-based offsets). If the frontend provides credentials via the `StartV1` options, they will be used for login.
 
 All flags
 
@@ -23,7 +23,7 @@ All flags
 - `--grid-size` : Grid size used when interpreting `--click1`/`--click2` and login cell flags (default 30).
 - `--between-click-delay-ms` : Milliseconds to wait between `--click1` and `--click2` (default 1000).
 - `--click1` / `--click2` : Specify first and second clicks as `col,row` (1-based) on an N×N grid. Useful when percentage offsets are unreliable. Example: `--click1 25,3 --click2 21,11`.
-- `--login-user-cell` / `--login-pass-cell` / `--login-button-cell` : Cells for username field, password field, and login button (each as `col,row`, 1-based). When provided, the program will click these cells and send the credentials read from `credentials.txt`.
+- `--login-user-cell` / `--login-pass-cell` / `--login-button-cell` : Cells for username field, password field, and login button (each as `col,row`, 1-based). When provided, the program will click these cells and send the credentials provided via the frontend options (if any).
 
 Examples
 
@@ -80,6 +80,6 @@ Troubleshooting
 Notes and safety
 
 - This tool uses Windows message posting to simulate clicks and typing. It is intended as a minimal automation helper; use responsibly.
-- Keep `credentials.txt` protected; it is read in plain text.
+-- Credentials should be provided securely; avoid storing them in plaintext files in the project repository.
 
 If you want, I can also add example wrapper scripts or a small PowerShell helper to run common flows (sign-out + sign-in), or add a `--foreground` mode to explicitly focus the Riot window.
