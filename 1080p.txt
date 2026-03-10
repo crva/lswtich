@@ -1,0 +1,2 @@
+go run . --grid-size 30 --between-click-delay-ms 1500 --click1 25,3 --click2
+ 21,12 --login-user-cell 2,10 --login-pass-cell 2,12 --login-button-cell 4,25
