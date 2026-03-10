@@ -1,0 +1,17 @@
+- [] close league of legends client
+  - [] wait for it to be completely closed
+  - [] restart the game after the account has been changed
+- [] detect if user is already disconnected
+  - [] if so prevent disconnecting code part
+- [] empty username/password field if already filled before input
+- [] Implement local db to save accounts
+  - [] Encrypt data
+- [] Settings menu
+  - [] recalibrate, with grid (take screenshot ask user for grid number etc ...)
+  - [] remove `applyDefaults()` function and set those in the app frontend settings -> will be send to backend
+  - [] show/able to update values so like (account settings grid X,Y) etc ...
+  - [] delay between click (slow computers) etc ...
+
+- [] enhance UI
+- [] change app icon
+- [] enhance general code
