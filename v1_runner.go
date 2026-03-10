@@ -5,7 +5,6 @@ package main
 
 import (
 	"fmt"
-	"io/ioutil"
 	"strconv"
 	"strings"
 	"syscall"
@@ -104,16 +103,9 @@ func postKey(hwnd syscall.Handle, vk uint32) {
 
 // runV1 performs the default sign-out and sign-in flow using defaults
 func runV1(opts V1Options) error {
-	data, err := ioutil.ReadFile("credentials.txt")
-	if err != nil {
-		return fmt.Errorf("could not read credentials.txt: %v", err)
-	}
-	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
-	username, password := "", ""
-	if len(lines) >= 2 {
-		username = strings.TrimSpace(lines[0])
-		password = strings.TrimSpace(lines[1])
-	}
+	// Credentials are provided via opts (frontend) using AccountUsername/AccountPassword.
+	// Do not read credentials from disk.
+	username, password := opts.AccountUsername, opts.AccountPassword
 
 	hwnd, err := findWindowByTitleContains("Riot Client")
 	if err != nil {
@@ -127,6 +119,8 @@ func runV1(opts V1Options) error {
 
 	// apply defaults (1080p presets) when fields are zero/empty
 	applyDefaults(&opts)
+
+	// username/password already taken from opts; no file fallback.
 
 	// If click1/click2 are provided, do grid-based clicks (preferred)
 	if opts.Click1 != "" || opts.Click2 != "" {
@@ -296,6 +290,9 @@ type V1Options struct {
 	IconOffsetYPerc    float64 `json:"iconOffsetYPerc"`
 	SignOutOffsetXPerc float64 `json:"signOutOffsetXPerc"`
 	SignOutOffsetYPerc float64 `json:"signOutOffsetYPerc"`
+	// Optional override: credentials provided from frontend
+	AccountUsername    string  `json:"accountUsername,omitempty"`
+	AccountPassword    string  `json:"accountPassword,omitempty"`
 }
 
 // applyDefaults fills zero-value fields with the 1080p defaults.

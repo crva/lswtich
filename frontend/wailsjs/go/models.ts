@@ -12,6 +12,8 @@ export namespace main {
 	    iconOffsetYPerc: number;
 	    signOutOffsetXPerc: number;
 	    signOutOffsetYPerc: number;
+	    accountUsername?: string;
+	    accountPassword?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new V1Options(source);
@@ -30,6 +32,8 @@ export namespace main {
 	        this.iconOffsetYPerc = source["iconOffsetYPerc"];
 	        this.signOutOffsetXPerc = source["signOutOffsetXPerc"];
 	        this.signOutOffsetYPerc = source["signOutOffsetYPerc"];
+	        this.accountUsername = source["accountUsername"];
+	        this.accountPassword = source["accountPassword"];
 	    }
 	}
 
