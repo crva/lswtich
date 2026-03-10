@@ -80,6 +80,6 @@ Troubleshooting
 Notes and safety
 
 - This tool uses Windows message posting to simulate clicks and typing. It is intended as a minimal automation helper; use responsibly.
--- Credentials should be provided securely; avoid storing them in plaintext files in the project repository.
+  -- Credentials should be provided securely; avoid storing them in plaintext files in the project repository.
 
 If you want, I can also add example wrapper scripts or a small PowerShell helper to run common flows (sign-out + sign-in), or add a `--foreground` mode to explicitly focus the Riot window.

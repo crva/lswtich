@@ -291,8 +291,8 @@ type V1Options struct {
 	SignOutOffsetXPerc float64 `json:"signOutOffsetXPerc"`
 	SignOutOffsetYPerc float64 `json:"signOutOffsetYPerc"`
 	// Optional override: credentials provided from frontend
-	AccountUsername    string  `json:"accountUsername,omitempty"`
-	AccountPassword    string  `json:"accountPassword,omitempty"`
+	AccountUsername string `json:"accountUsername,omitempty"`
+	AccountPassword string `json:"accountPassword,omitempty"`
 }
 
 // applyDefaults fills zero-value fields with the 1080p defaults.
