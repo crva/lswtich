@@ -1,8 +1,7 @@
 - [] detect if user is already disconnected
   - [] if so prevent disconnecting code part
 - [] empty username/password field if already filled before input
-- [] Implement local db to save accounts
-  - [] Encrypt data
+- [] Encrypt db data
 - [] Settings menu
   - [] recalibrate, with grid (take screenshot ask user for grid number etc ...)
   - [] remove `applyDefaults()` function and set those in the app frontend settings -> will be send to backend
