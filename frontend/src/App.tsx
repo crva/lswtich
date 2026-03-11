@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import { StartV1 } from "../wailsjs/go/main/App";
+import {
+  StartV1,
+  AddAccount,
+  GetAllAccounts,
+  RemoveAccount,
+} from "../wailsjs/go/main/App";
 
 type Account = {
   id: number;
-  name: string;
   username: string;
   password: string;
+  notes?: string;
 };
 
 function App() {
@@ -13,54 +18,76 @@ function App() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showAdd, setShowAdd] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newUser, setNewUser] = useState("");
-  const [newPass, setNewPass] = useState("");
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newNotes, setNewNotes] = useState("");
 
+  // Load accounts from database on startup
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("lswitch.accounts");
-      if (raw) setAccounts(JSON.parse(raw));
-    } catch (e) {
-      console.warn("Failed to load accounts", e);
-    }
+    loadAccounts();
   }, []);
 
-  useEffect(() => {
+  async function loadAccounts() {
     try {
-      localStorage.setItem("lswitch.accounts", JSON.stringify(accounts));
+      const result = await GetAllAccounts();
+      console.log("Loaded accounts:", result);
+      if (result && Array.isArray(result)) {
+        setAccounts(result as Account[]);
+      } else {
+        setAccounts([]);
+      }
     } catch (e) {
-      console.warn("Failed to save accounts", e);
+      console.error("Failed to load accounts from database", e);
+      setResultText("Failed to load accounts");
+      setAccounts([]);
     }
-  }, [accounts]);
+  }
 
   const updateResultText = (result: string) => setResultText(result);
 
-  function saveNewAccount() {
-    const acc: Account = {
-      id: Date.now(),
-      name: newName || newUser,
-      username: newUser,
-      password: newPass,
-    };
-    setAccounts((s) => [...s, acc]);
-    setNewName("");
-    setNewUser("");
-    setNewPass("");
-    setShowAdd(false);
-    setSelectedId(acc.id);
+  async function saveNewAccount() {
+    if (!newUsername || !newPassword) {
+      setResultText("Username and password are required");
+      return;
+    }
+
+    try {
+      const result = await AddAccount(newUsername, newPassword, newNotes);
+      console.log("Account added:", result);
+
+      // Clear form
+      setNewUsername("");
+      setNewPassword("");
+      setNewNotes("");
+      setShowAdd(false);
+
+      // Reload accounts from database
+      await loadAccounts();
+      setResultText("Account saved successfully!");
+    } catch (e) {
+      console.error("Failed to save account", e);
+      setResultText("Failed to save account: " + String(e));
+    }
   }
 
   function cancelNewAccount() {
-    setNewName("");
-    setNewUser("");
-    setNewPass("");
+    setNewUsername("");
+    setNewPassword("");
+    setNewNotes("");
     setShowAdd(false);
   }
 
-  function deleteAccount(id: number) {
-    setAccounts((s) => s.filter((a) => a.id !== id));
-    if (selectedId === id) setSelectedId(null);
+  async function deleteAccount(id: number) {
+    try {
+      await RemoveAccount(id);
+      console.log("Account deleted:", id);
+      setAccounts((s) => s.filter((a) => a.id !== id));
+      if (selectedId === id) setSelectedId(null);
+      setResultText("Account deleted");
+    } catch (e) {
+      console.error("Failed to delete account", e);
+      setResultText("Failed to delete account");
+    }
   }
 
   function startWithSelected() {
@@ -141,8 +168,7 @@ function App() {
                     onChange={() => setSelectedId(a.id)}
                   />
                   <div>
-                    <div className="font-medium">{a.name}</div>
-                    <div className="text-xs text-slate-400">{a.username}</div>
+                    <div className="font-medium">{a.username}</div>
                   </div>
                 </label>
                 <div className="flex items-center gap-2">
@@ -164,22 +190,22 @@ function App() {
           <div className="bg-slate-900 p-6 rounded-lg w-full max-w-md shadow-md text-slate-100">
             <h3 className="text-lg mb-3 text-slate-100">Add Account</h3>
             <input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Account name (optional)"
-              className="w-full mb-2 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
-            />
-            <input
-              value={newUser}
-              onChange={(e) => setNewUser(e.target.value)}
+              value={newUsername}
+              onChange={(e) => setNewUsername(e.target.value)}
               placeholder="Username"
               className="w-full mb-2 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
             />
             <input
-              value={newPass}
-              onChange={(e) => setNewPass(e.target.value)}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Password"
               type="password"
+              className="w-full mb-2 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
+            />
+            <input
+              value={newNotes}
+              onChange={(e) => setNewNotes(e.target.value)}
+              placeholder="Notes (optional)"
               className="w-full mb-4 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
             />
             <div className="flex justify-end gap-2">

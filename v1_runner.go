@@ -57,32 +57,32 @@ func (a *App) StartV1(opts V1Options) string {
 
 	go func() {
 
-		fmt.Println("closing league...")
+		logInfo("runner", "Closing league...")
 		closeLeague()
 
-		fmt.Println("starting riot client...")
+		logInfo("runner", "Starting riot client...")
 		startRiotClient()
 
-		fmt.Println("waiting for riot window...")
+		logInfo("runner", "Waiting for riot window...")
 		hwnd := waitForRiotClientWindow()
 
 		restoreWindow(hwnd)
 
-		fmt.Println("waiting UI load...")
-		time.Sleep(3 * time.Second)
+		logInfo("runner", "Waiting for UI to load...")
+		time.Sleep(6 * time.Second)
 
-		fmt.Println("running login automation...")
+		logInfo("runner", "Running login automation...")
 		err := runLogin(opts)
 		if err != nil {
-			fmt.Println("login error:", err)
+			logErrorf("runner", "Login failed: %v", err)
 			return
 		}
 
-		fmt.Println("launching league...")
-		time.Sleep(8 * time.Second)
+		time.Sleep(12 * time.Second)
+		logInfo("runner", "Launching league...")
 		startLeague()
 
-		fmt.Println("done")
+		logInfo("runner", "Done")
 
 	}()
 
