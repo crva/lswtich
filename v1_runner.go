@@ -50,9 +50,7 @@ type V1Options struct {
 }
 
 func (a *App) StartV1(opts V1Options) string {
-
 	go func() {
-
 		logInfo("runner", "Closing league...")
 		closeLeague()
 
@@ -67,8 +65,7 @@ func (a *App) StartV1(opts V1Options) string {
 		time.Sleep(6 * time.Second)
 
 		logInfo("runner", "Running login automation...")
-		err := runLogin(opts)
-		if err != nil {
+		if err := runLogin(opts); err != nil {
 			logErrorf("runner", "Login failed: %v", err)
 			return
 		}
@@ -85,7 +82,6 @@ func (a *App) StartV1(opts V1Options) string {
 }
 
 func closeLeague() {
-
 	killProcess("LeagueClientUx.exe")
 	killProcess("LeagueClient.exe")
 
@@ -95,31 +91,30 @@ func closeLeague() {
 }
 
 func startRiotClient() {
-
 	cmd := exec.Command(
 		`C:\Riot Games\Riot Client\RiotClientServices.exe`,
 	)
 
-	cmd.Start()
+	if err := cmd.Start(); err != nil {
+		logErrorf("runner", "Failed to start riot client: %v", err)
+	}
 }
 
 func startLeague() {
-
 	cmd := exec.Command(
 		`C:\Riot Games\Riot Client\RiotClientServices.exe`,
 		"--launch-product=league_of_legends",
 		"--launch-patchline=live",
 	)
 
-	cmd.Start()
+	if err := cmd.Start(); err != nil {
+		logErrorf("runner", "Failed to launch league: %v", err)
+	}
 }
 
 func waitForRiotClientWindow() syscall.Handle {
-
 	for {
-
 		hwnd, err := findWindow("Riot Client")
-
 		if err == nil {
 			return hwnd
 		}
@@ -129,51 +124,49 @@ func waitForRiotClientWindow() syscall.Handle {
 }
 
 func killProcess(name string) {
-
-	snap, _ := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+	snap, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		logErrorf("runner", "Failed to create process snapshot: %v", err)
+		return
+	}
 	defer syscall.CloseHandle(snap)
 
 	var proc syscall.ProcessEntry32
 	proc.Size = uint32(unsafe.Sizeof(proc))
 
-	err := syscall.Process32First(snap, &proc)
-
+	err = syscall.Process32First(snap, &proc)
 	for err == nil {
-
 		exe := syscall.UTF16ToString(proc.ExeFile[:])
-
 		if strings.EqualFold(exe, name) {
-
 			h, err := syscall.OpenProcess(syscall.PROCESS_TERMINATE, false, proc.ProcessID)
 			if err == nil {
 				syscall.TerminateProcess(h, 0)
 				syscall.CloseHandle(h)
+			} else {
+				logErrorf("runner", "Failed to open process %s: %v", name, err)
 			}
-
 		}
-
 		err = syscall.Process32Next(snap, &proc)
 	}
 }
 
 func processExists(name string) bool {
-
-	snap, _ := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+	snap, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		logErrorf("runner", "Failed to create process snapshot: %v", err)
+		return false
+	}
 	defer syscall.CloseHandle(snap)
 
 	var proc syscall.ProcessEntry32
 	proc.Size = uint32(unsafe.Sizeof(proc))
 
-	err := syscall.Process32First(snap, &proc)
-
+	err = syscall.Process32First(snap, &proc)
 	for err == nil {
-
 		exe := syscall.UTF16ToString(proc.ExeFile[:])
-
 		if strings.EqualFold(exe, name) {
 			return true
 		}
-
 		err = syscall.Process32Next(snap, &proc)
 	}
 
@@ -181,7 +174,6 @@ func processExists(name string) bool {
 }
 
 func runLogin(opts V1Options) error {
-
 	hwnd, err := findWindow("Riot Client")
 	if err != nil {
 		return err
@@ -225,36 +217,25 @@ func runLogin(opts V1Options) error {
 }
 
 func findWindow(substr string) (syscall.Handle, error) {
-
 	var found HWNDHolder
-
 	cb := syscall.NewCallback(func(hwnd uintptr, lparam uintptr) uintptr {
-
 		vis, _, _ := procIsWindowVisible.Call(hwnd)
 		if vis == 0 {
 			return 1
 		}
-
 		length, _, _ := procGetWindowTextLen.Call(hwnd)
-
 		if length == 0 {
 			return 1
 		}
-
 		buf := make([]uint16, length+1)
-
 		procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
-
 		title := syscall.UTF16ToString(buf)
-
 		if strings.Contains(title, substr) {
 			found.h = syscall.Handle(hwnd)
 			return 0
 		}
-
 		return 1
 	})
-
 	procEnumWindows.Call(cb, 0)
 
 	if found.h == 0 {
@@ -265,11 +246,8 @@ func findWindow(substr string) (syscall.Handle, error) {
 }
 
 func getWindowRect(hwnd syscall.Handle) (RECT, error) {
-
 	var rc RECT
-
 	r, _, err := procGetWindowRect.Call(uintptr(hwnd), uintptr(unsafe.Pointer(&rc)))
-
 	if r == 0 {
 		return rc, err
 	}
@@ -278,9 +256,9 @@ func getWindowRect(hwnd syscall.Handle) (RECT, error) {
 }
 
 func clickCell(hwnd syscall.Handle, rc RECT, cellW, cellH int, cell string) {
-
 	col, row, err := parseCell(cell)
 	if err != nil {
+		logErrorf("runner", "Invalid cell '%s': %v", cell, err)
 		return
 	}
 
@@ -293,36 +271,36 @@ func clickCell(hwnd syscall.Handle, rc RECT, cellW, cellH int, cell string) {
 }
 
 func parseCell(s string) (int, int, error) {
-
 	parts := strings.Split(s, ",")
-
 	if len(parts) != 2 {
 		return 0, 0, fmt.Errorf("invalid cell")
 	}
 
-	c, _ := strconv.Atoi(strings.TrimSpace(parts[0]))
-	r, _ := strconv.Atoi(strings.TrimSpace(parts[1]))
+	c, err := strconv.Atoi(strings.TrimSpace(parts[0]))
+	if err != nil {
+		return 0, 0, fmt.Errorf("invalid cell column: %w", err)
+	}
+	r, err := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err != nil {
+		return 0, 0, fmt.Errorf("invalid cell row: %w", err)
+	}
+	if c <= 0 || r <= 0 {
+		return 0, 0, fmt.Errorf("cell coordinates must be positive")
+	}
 
 	return c - 1, r - 1, nil
 }
 
 func postClick(hwnd syscall.Handle, x, y int) {
-
 	l := uintptr((y<<16)&0xffff0000 | (x & 0xffff))
-
 	procPostMessage.Call(uintptr(hwnd), WM_LBUTTONDOWN, 1, l)
-
 	time.Sleep(40 * time.Millisecond)
-
 	procPostMessage.Call(uintptr(hwnd), WM_LBUTTONUP, 0, l)
 }
 
 func postString(hwnd syscall.Handle, s string) {
-
 	for _, r := range s {
-
 		procPostMessage.Call(uintptr(hwnd), WM_CHAR, uintptr(r), 0)
-
 		time.Sleep(20 * time.Millisecond)
 	}
 }
