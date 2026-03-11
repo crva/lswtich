@@ -21,16 +21,12 @@ var (
 	procIsWindowVisible  = user32.NewProc("IsWindowVisible")
 	procGetWindowRect    = user32.NewProc("GetWindowRect")
 	procPostMessage      = user32.NewProc("PostMessageW")
-	procShowWindow       = user32.NewProc("ShowWindow")
-	procSetForeground    = user32.NewProc("SetForegroundWindow")
 )
 
 const (
 	WM_LBUTTONDOWN = 0x0201
 	WM_LBUTTONUP   = 0x0202
 	WM_CHAR        = 0x0102
-
-	SW_RESTORE = 9
 )
 
 type RECT struct {
@@ -60,13 +56,12 @@ func (a *App) StartV1(opts V1Options) string {
 		logInfo("runner", "Closing league...")
 		closeLeague()
 
+		time.Sleep(1 * time.Second)
 		logInfo("runner", "Starting riot client...")
 		startRiotClient()
 
 		logInfo("runner", "Waiting for riot window...")
-		hwnd := waitForRiotClientWindow()
-
-		restoreWindow(hwnd)
+		waitForRiotClientWindow()
 
 		logInfo("runner", "Waiting for UI to load...")
 		time.Sleep(6 * time.Second)
@@ -131,14 +126,6 @@ func waitForRiotClientWindow() syscall.Handle {
 
 		time.Sleep(1 * time.Second)
 	}
-}
-
-func restoreWindow(hwnd syscall.Handle) {
-
-	procShowWindow.Call(uintptr(hwnd), SW_RESTORE)
-	procSetForeground.Call(uintptr(hwnd))
-
-	time.Sleep(2 * time.Second)
 }
 
 func killProcess(name string) {
@@ -227,9 +214,11 @@ func runLogin(opts V1Options) error {
 	clickCell(hwnd, rc, cellW, cellH, opts.LoginUserCell)
 	postString(hwnd, opts.AccountUsername)
 
+	time.Sleep(1 * time.Second)
 	clickCell(hwnd, rc, cellW, cellH, opts.LoginPassCell)
 	postString(hwnd, opts.AccountPassword)
 
+	time.Sleep(1 * time.Second)
 	clickCell(hwnd, rc, cellW, cellH, opts.LoginButtonCell)
 
 	return nil
