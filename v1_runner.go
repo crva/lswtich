@@ -79,7 +79,7 @@ func (a *App) StartV1(opts V1Options) string {
 		}
 
 		fmt.Println("launching league...")
-		time.Sleep(5 * time.Second)
+		time.Sleep(8 * time.Second)
 		startLeague()
 
 		fmt.Println("done")
