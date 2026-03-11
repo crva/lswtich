@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 type App struct {
@@ -17,12 +19,18 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	setLogEmitter(func(entry logEntry) {
+		runtime.EventsEmit(a.ctx, logEventName, entry)
+	})
+
 	if err := InitDatabase(); err != nil {
 		logErrorf("app", "Failed to initialize database: %v", err)
 	}
 }
 
 func (a *App) shutdown(ctx context.Context) {
+	setLogEmitter(nil)
+
 	if err := CloseDatabase(); err != nil {
 		logErrorf("app", "Failed to close database: %v", err)
 	}

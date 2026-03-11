@@ -7,7 +7,3 @@
   - [] remove `applyDefaults()` function and set those in the app frontend settings -> will be send to backend
   - [] show/able to update values so like (account settings grid X,Y) etc ...
   - [] delay between click (slow computers) etc ...
-
-- [] enhance UI
-- [] change app icon
-- [] enhance general code

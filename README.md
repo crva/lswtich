@@ -1,85 +1,161 @@
-# Riot Client quick-login MVP
+# lswitch
 
-This minimal MVP automates signing out and signing back into the Riot Client on Windows using only the Go executable (no external tools required).
+Desktop app for storing Riot accounts and automating Riot Client login/switch flow on Windows.
 
-Setup
+## Overview
 
-- Provide credentials via the frontend UI (Accounts) or extend the frontend to pass `accountUsername` and `accountPassword` in the `StartV1` options.
+`lswitch` is a Wails application with a Go backend and React frontend. It solves the repetitive process of:
 
-Quick run
+- closing running League client processes
+- opening Riot Client
+- clicking Riot UI elements in sequence
+- typing account credentials automatically
+- relaunching League after login
+
+The app keeps accounts in a local SQLite database and lets users trigger automation from a simple desktop UI.
+
+## Technology Stack
+
+- Wails v2 (desktop shell + Go/JS bridge)
+- Go (backend logic, database layer, Windows automation)
+- React + TypeScript (frontend)
+- TailwindCSS v4 (UI styling)
+- SQLite via `modernc.org/sqlite` (local account storage)
+- Win32 API calls (`user32.dll`) for window detection, click posting, and key input
+- Vite (frontend tooling)
+
+## How It Works
+
+### Riot Client automation
+
+When the user clicks `Log In`, the frontend calls `StartV1` with automation options and selected account credentials.
+
+Backend flow:
+
+1. Kill `LeagueClientUx.exe` and `LeagueClient.exe` if running.
+2. Start Riot Client from `C:\Riot Games\Riot Client\RiotClientServices.exe`.
+3. Wait until a visible window containing `Riot Client` is found.
+4. Convert configured grid cells to click points.
+5. Send click events and credential characters through window messages.
+6. Launch League with Riot client service arguments.
+
+### Grid calibration concept
+
+Automation uses a logical `N x N` grid over the Riot Client window (`GridSize`, default `30`).
+
+- Coordinates are `col,row` and are `1`-based.
+- Each coordinate maps to the center of that grid cell.
+- This makes clicks resolution-independent as long as the Riot UI layout is consistent.
+
+Configured targets:
+
+- `Click1`, `Click2`: pre-login UI clicks (for account/logout navigation)
+- `LoginUserCell`: username field
+- `LoginPassCell`: password field
+- `LoginButtonCell`: sign-in button
+
+### Frontend <-> backend interaction
+
+- Frontend calls Go methods through Wails bindings (`frontend/wailsjs/go/main/App.*`).
+- Account CRUD methods persist data in SQLite.
+- Backend logs are emitted as Wails events (`app:log`) and streamed live in the UI log panel.
+
+## Installation And Development
+
+### Prerequisites
+
+- Windows (automation backend is Windows-only)
+- Go `1.23+`
+- Node.js `18+` and npm
+- Wails CLI v2
+- Installed Riot Client in default path: `C:\Riot Games\Riot Client\RiotClientServices.exe`
+
+Install Wails CLI:
 
 ```powershell
-go run .
+go install github.com/wailsapp/wails/v2/cmd/wails@latest
 ```
 
-This runs the default sign-out flow (percentage-based offsets). If the frontend provides credentials via the `StartV1` options, they will be used for login.
-
-All flags
-
-- `--calibrate` : Print the Riot client window rectangle and the absolute coordinates computed from the current percentage offsets. Use this to verify where percentage-based clicks will land.
-- `--icon-offset-x-pct` `--icon-offset-y-pct` : Icon click as fraction of client width/height (0..1). Defaults match the values in `main.go`.
-- `--signout-offset-x-pct` `--signout-offset-y-pct` : Sign out menu click as fraction of client width/height (0..1).
-- `--grid N` : Capture the client window and save an N×N grid overlay as `grid.png` (helpful for manual calibration). Example: `--grid 30`.
-- `--grid-size` : Grid size used when interpreting `--click1`/`--click2` and login cell flags (default 30).
-- `--between-click-delay-ms` : Milliseconds to wait between `--click1` and `--click2` (default 1000).
-- `--click1` / `--click2` : Specify first and second clicks as `col,row` (1-based) on an N×N grid. Useful when percentage offsets are unreliable. Example: `--click1 25,3 --click2 21,11`.
-- `--login-user-cell` / `--login-pass-cell` / `--login-button-cell` : Cells for username field, password field, and login button (each as `col,row`, 1-based). When provided, the program will click these cells and send the credentials provided via the frontend options (if any).
-
-Examples
-
-- Default sign-out and automatic typing (uses percentage offsets):
+### Install frontend dependencies
 
 ```powershell
-go run .
+cd frontend
+npm install
+cd ..
 ```
 
-- Use grid-based clicks for sign-out then sign-in (30×30 grid example):
+### Run in development
+
+From repository root:
 
 ```powershell
-go run . --grid-size 30 --click1 25,3 --click2 21,11 --login-user-cell 2,10 --login-pass-cell 2,12 --login-button-cell 4,25
+wails dev
 ```
 
-- Generate a visual grid to inspect cell positions (saves `grid.png` and attempts to open it):
+### Build desktop binary
 
 ```powershell
-go run . --grid 30
+wails build
 ```
 
-Manual calibration (step-by-step)
+## Basic Usage
 
-1. Start the Riot Client and make sure the window is fully visible on your screen.
-2. Run the grid capture at the grid size you plan to use (common: 30):
+1. Start the app with `wails dev` (or run a built binary).
+2. Add one or more Riot accounts in the left panel.
+3. Select an account.
+4. Click `Log In`.
+5. Watch progress and errors in `Runtime Logs`.
 
-```powershell
-go run . --grid 30
-```
+The app will execute the configured switch/login sequence and then launch League.
 
-3. Open `grid.png` and count columns and rows from the top-left as 1..N. Each cell's center is where the program will click when you specify `col,row`.
+## Grid Calibration
 
-4. Identify the control you need to click (profile icon, Sign Out menu item, username field, password field, login button) and note the column and row numbers shown on the image.
+The current implementation expects fixed grid cell values passed in `V1Options` (currently set in `frontend/src/App.tsx`).
 
-5. Re-run the program with `--click1`/`--click2` and/or `--login-*` flags using the observed cell coordinates. Example (using numbers from step 3):
+### What the grid is
 
-```powershell
-go run . --grid-size 30 --click1 25,3 --click2 21,11 --login-user-cell 2,10 --login-pass-cell 2,12 --login-button-cell 4,25
-```
+- A virtual `GridSize x GridSize` map of the Riot Client window.
+- Cell `(1,1)` starts at top-left.
+- Clicks are sent to each cell center.
 
-6. If the second sign-out click is too quick for your client, increase the delay with `--between-click-delay-ms` (for example 1200).
+### How to generate a grid reference
 
-When to use percentage offsets vs grid cells
+There is no built-in grid image generator in the current code path. Use this manual process:
 
-- Percentage offsets (`--icon-offset-*`, `--signout-offset-*`) are a simple default and often work across typical client sizes.
-- Grid-based clicks are more robust when the client uses custom UI scaling or when exact control placement varies between versions. Generating `grid.png` is the recommended first step for manual tuning.
+1. Open Riot Client to the target screen.
+2. Take a screenshot.
+3. Overlay a `30 x 30` grid in any image tool.
+4. Read target positions as `col,row` and update the values used by `StartV1` options.
 
-Troubleshooting
+### Why this helps
 
-- If `--calibrate` shows coordinates that don't match visual controls, either adjust the percentage offsets or use `--grid` to choose cells instead.
-- If posted messages (background input) have no effect, try running the program while the Riot client is focused — some controls require focus to accept input.
-- Ensure the window title contains `Riot Client` (the code searches for that substring). If your client uses a different title, update the search string in `main.go`.
+- Avoids hard-coded pixel coordinates.
+- Keeps automation more stable across window sizes/resolutions.
 
-Notes and safety
+## Configuration And CLI Flags
 
-- This tool uses Windows message posting to simulate clicks and typing. It is intended as a minimal automation helper; use responsibly.
-  -- Credentials should be provided securely; avoid storing them in plaintext files in the project repository.
+- No active CLI flags are implemented in the current application entrypoint.
+- Runtime automation configuration is currently passed as `V1Options` from the frontend.
 
-If you want, I can also add example wrapper scripts or a small PowerShell helper to run common flows (sign-out + sign-in), or add a `--foreground` mode to explicitly focus the Riot window.
+Active `V1Options` fields:
+
+- `GridSize`
+- `BetweenClickMs`
+- `Click1`, `Click2`
+- `LoginUserCell`, `LoginPassCell`, `LoginButtonCell`
+- `AccountUsername`, `AccountPassword`
+
+Current defaults in `frontend/src/App.tsx`:
+
+- `GridSize: 30`
+- `BetweenClickMs: 1500`
+- `Click1: "25,3"`
+- `Click2: "21,12"`
+- `LoginUserCell: "2,10"`
+- `LoginPassCell: "2,12"`
+- `LoginButtonCell: "4,25"`
+
+## Notes
+
+- Credentials are stored in local SQLite as plain text in the current implementation.
+- Automation depends on Riot Client UI layout and expected window title.

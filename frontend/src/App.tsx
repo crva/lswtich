@@ -1,56 +1,30 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  StartV1,
   AddAccount,
   GetAllAccounts,
   RemoveAccount,
+  StartV1,
 } from "../wailsjs/go/main/App";
 import { main } from "../wailsjs/go/models";
-
-type Account = {
-  id: number;
-  username: string;
-  password: string;
-  notes: string;
-};
-
-type AccountPayload = Record<string, unknown>;
-
-function toAccount(payload: AccountPayload): Account | null {
-  const id = payload.id;
-  const username = payload.username;
-  const password = payload.password;
-  const notes = payload.notes;
-
-  if (typeof id !== "number") return null;
-  if (typeof username !== "string") return null;
-  if (typeof password !== "string") return null;
-
-  return {
-    id,
-    username,
-    password,
-    notes: typeof notes === "string" ? notes : "",
-  };
-}
+import { AccountList } from "./components/AccountList";
+import { AddAccountModal } from "./components/AddAccountModal";
+import { LogViewer } from "./components/LogViewer";
+import { Button } from "./components/ui";
+import { useBackendLogs } from "./hooks/useBackendLogs";
+import { Account, toAccount } from "./types/accounts";
 
 function App() {
-  const [resultText, setResultText] = useState("");
+  const [statusText, setStatusText] = useState("Ready");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [showAdd, setShowAdd] = useState(false);
-  const [newUsername, setNewUsername] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [newNotes, setNewNotes] = useState("");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+  const [isLaunching, setIsLaunching] = useState(false);
 
-  const resetNewAccountForm = useCallback(() => {
-    setNewUsername("");
-    setNewPassword("");
-    setNewNotes("");
-    setShowAdd(false);
-  }, []);
+  const { logs, clearLogs, hasErrors } = useBackendLogs();
 
   const loadAccounts = useCallback(async () => {
+    setIsLoadingAccounts(true);
     try {
       const result = await GetAllAccounts();
       if (!Array.isArray(result)) {
@@ -59,13 +33,15 @@ function App() {
       }
 
       const normalized = result
-        .map((account) => toAccount(account as AccountPayload))
+        .map((account) => toAccount(account as Record<string, unknown>))
         .filter((account): account is Account => account !== null);
 
       setAccounts(normalized);
-    } catch (e) {
-      setResultText("Failed to load accounts");
+    } catch {
+      setStatusText("Failed to load accounts");
       setAccounts([]);
+    } finally {
+      setIsLoadingAccounts(false);
     }
   }, []);
 
@@ -78,39 +54,37 @@ function App() {
     [accounts, selectedId],
   );
 
-  const saveNewAccount = useCallback(async () => {
-    if (!newUsername || !newPassword) {
-      setResultText("Username and password are required");
-      return;
-    }
+  const handleSaveAccount = useCallback(
+    async (username: string, password: string, notes: string) => {
+      try {
+        await AddAccount(username, password, notes);
+        setStatusText(`Saved account '${username}'`);
+        setShowAddModal(false);
+        await loadAccounts();
+      } catch (error) {
+        setStatusText(`Failed to save account: ${String(error)}`);
+      }
+    },
+    [loadAccounts],
+  );
 
-    try {
-      await AddAccount(newUsername, newPassword, newNotes);
-      resetNewAccountForm();
-      await loadAccounts();
-      setResultText("Account saved successfully!");
-    } catch (e) {
-      setResultText("Failed to save account: " + String(e));
-    }
-  }, [loadAccounts, newNotes, newPassword, newUsername, resetNewAccountForm]);
-
-  const deleteAccount = useCallback(
+  const handleDelete = useCallback(
     async (id: number) => {
       try {
         await RemoveAccount(id);
-        setAccounts((s) => s.filter((a) => a.id !== id));
+        setAccounts((prev) => prev.filter((item) => item.id !== id));
         if (selectedId === id) setSelectedId(null);
-        setResultText("Account deleted");
-      } catch (e) {
-        setResultText("Failed to delete account");
+        setStatusText("Account deleted");
+      } catch {
+        setStatusText("Failed to delete account");
       }
     },
     [selectedId],
   );
 
-  const startWithSelected = useCallback(() => {
+  const handleStart = useCallback(async () => {
     if (!selectedAccount) {
-      setResultText("Please select an account first.");
+      setStatusText("Select an account first");
       return;
     }
 
@@ -126,118 +100,83 @@ function App() {
       AccountPassword: selectedAccount.password,
     };
 
-    StartV1(options)
-      .then((message) => setResultText(message))
-      .catch((e: unknown) => setResultText(String(e)));
+    setIsLaunching(true);
+    try {
+      const message = await StartV1(options);
+      setStatusText(message);
+    } catch (error) {
+      setStatusText(String(error));
+    } finally {
+      setIsLaunching(false);
+    }
   }, [selectedAccount]);
 
   return (
-    <div id="App" className="min-h-screen flex items-center justify-center p-6">
-      <div className="max-w-xl w-full bg-slate-800 p-6 rounded-xl shadow-lg text-slate-100">
-        <div id="result" className="mb-4 text-sm text-slate-300">
-          {resultText}
-        </div>
+    <main className="relative min-h-screen overflow-hidden p-4 text-slate-100 md:p-6">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(56,189,248,0.24),transparent_35%),radial-gradient(circle_at_85%_20%,rgba(14,165,233,0.16),transparent_30%)]" />
 
-        <div className="mb-4 flex gap-2">
-          <div className="flex-1 text-sm text-slate-300">
-            Manage your accounts below.
-          </div>
-          <button
-            className="bg-green-600 text-white px-4 py-2 rounded shadow"
-            onClick={() => setShowAdd(true)}
-          >
-            Add
-          </button>
-        </div>
+      <div className="relative mx-auto flex h-[calc(100vh-2rem)] max-w-7xl min-h-[620px] flex-col gap-4 md:h-[calc(100vh-3rem)] lg:grid lg:grid-cols-[360px_1fr]">
+        <section className="flex min-h-0 flex-col rounded-2xl border border-slate-700 bg-slate-900/70 p-4 shadow-xl shadow-slate-950/40 backdrop-blur">
+          <header className="mb-4 border-b border-slate-700 pb-4">
+            <p className="text-xs uppercase tracking-[0.18em] text-sky-300">
+              lswitch desktop
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold">Account Launcher</h1>
+            <p className="mt-2 text-sm text-slate-400">
+              Manage stored credentials and launch Riot sign-in automation
+              quickly.
+            </p>
+          </header>
 
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <div className="text-sm font-semibold">Accounts</div>
-            <div className="flex items-center gap-2">
-              <button
-                className="bg-blue-600 text-white px-3 py-1 rounded"
-                onClick={startWithSelected}
-              >
-                Log In
-              </button>
-            </div>
+          <div className="mb-3 rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2 text-sm">
+            <span className="text-slate-400">Status: </span>
+            <span className={hasErrors ? "text-rose-300" : "text-slate-100"}>
+              {statusText}
+            </span>
           </div>
 
-          <div className="space-y-2">
-            {accounts.length === 0 && (
-              <div className="text-slate-400">No accounts yet.</div>
-            )}
-            {accounts.map((a) => (
-              <div
-                key={a.id}
-                className={`flex items-center justify-between p-2 rounded ${selectedId === a.id ? "bg-slate-700" : "bg-slate-800"}`}
-              >
-                <label className="flex items-center gap-3">
-                  <input
-                    type="radio"
-                    name="selectedAccount"
-                    checked={selectedId === a.id}
-                    onChange={() => setSelectedId(a.id)}
-                  />
-                  <div>
-                    <div className="font-medium">{a.username}</div>
-                  </div>
-                </label>
-                <div className="flex items-center gap-2">
-                  <button
-                    className="bg-red-600 text-white px-2 py-1 rounded text-sm"
-                    onClick={() => deleteAccount(a.id)}
-                  >
-                    Delete
-                  </button>
-                </div>
+          <div className="mb-3 flex gap-2">
+            <Button onClick={() => setShowAddModal(true)} className="flex-1">
+              Add Account
+            </Button>
+            <Button
+              onClick={handleStart}
+              disabled={!selectedAccount || isLaunching}
+              variant="secondary"
+              className="flex-1"
+            >
+              {isLaunching ? "Launching..." : "Log In"}
+            </Button>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-auto pr-1">
+            {isLoadingAccounts ? (
+              <div className="rounded-xl border border-slate-700 bg-slate-950/50 p-4 text-sm text-slate-400">
+                Loading accounts...
               </div>
-            ))}
+            ) : (
+              <AccountList
+                accounts={accounts}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onDelete={(id) => {
+                  void handleDelete(id);
+                }}
+              />
+            )}
           </div>
-        </div>
+        </section>
+
+        <LogViewer logs={logs} onClear={clearLogs} />
       </div>
 
-      {showAdd && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-60">
-          <div className="bg-slate-900 p-6 rounded-lg w-full max-w-md shadow-md text-slate-100">
-            <h3 className="text-lg mb-3 text-slate-100">Add Account</h3>
-            <input
-              value={newUsername}
-              onChange={(e) => setNewUsername(e.target.value)}
-              placeholder="Username"
-              className="w-full mb-2 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
-            />
-            <input
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Password"
-              type="password"
-              className="w-full mb-2 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
-            />
-            <input
-              value={newNotes}
-              onChange={(e) => setNewNotes(e.target.value)}
-              placeholder="Notes (optional)"
-              className="w-full mb-4 p-2 rounded bg-slate-800 border border-slate-700 text-slate-100"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                className="px-3 py-1 rounded bg-slate-700 text-slate-200"
-                onClick={resetNewAccountForm}
-              >
-                Cancel
-              </button>
-              <button
-                className="px-3 py-1 rounded bg-green-600 text-white"
-                onClick={saveNewAccount}
-              >
-                Save
-              </button>
-            </div>
-          </div>
-        </div>
+      {showAddModal && (
+        <AddAccountModal
+          onClose={() => setShowAddModal(false)}
+          onSave={handleSaveAccount}
+        />
       )}
-    </div>
+    </main>
   );
 }
 
