@@ -12,6 +12,10 @@ import (
 var db *sql.DB
 
 func InitDatabase() error {
+	if db != nil {
+		return nil
+	}
+
 	dataDir := getDataDir()
 
 	if err := os.MkdirAll(dataDir, 0700); err != nil {
@@ -26,7 +30,12 @@ func InitDatabase() error {
 		return fmt.Errorf("failed to open database: %w", err)
 	}
 
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+
 	if err := db.Ping(); err != nil {
+		_ = db.Close()
+		db = nil
 		return fmt.Errorf("failed to ping database: %w", err)
 	}
 
@@ -41,6 +50,8 @@ func InitDatabase() error {
 	);`
 
 	if _, err := db.Exec(schema); err != nil {
+		_ = db.Close()
+		db = nil
 		return fmt.Errorf("failed to create accounts table: %w", err)
 	}
 
@@ -49,18 +60,17 @@ func InitDatabase() error {
 }
 
 func getDataDir() string {
-	if appData := os.Getenv("APPDATA"); appData != "" {
-		return filepath.Join(appData, "lswitch")
-	}
-	if userProfile := os.Getenv("USERPROFILE"); userProfile != "" {
-		return filepath.Join(userProfile, "lswitch")
+	if dir, err := os.UserConfigDir(); err == nil && dir != "" {
+		return filepath.Join(dir, "lswitch")
 	}
 	return ".lswitch"
 }
 
 func CloseDatabase() error {
 	if db != nil {
-		return db.Close()
+		closeErr := db.Close()
+		db = nil
+		return closeErr
 	}
 	return nil
 }

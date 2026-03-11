@@ -1,17 +1,38 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   StartV1,
   AddAccount,
   GetAllAccounts,
   RemoveAccount,
 } from "../wailsjs/go/main/App";
+import { main } from "../wailsjs/go/models";
 
 type Account = {
   id: number;
   username: string;
   password: string;
-  notes?: string;
+  notes: string;
 };
+
+type AccountPayload = Record<string, unknown>;
+
+function toAccount(payload: AccountPayload): Account | null {
+  const id = payload.id;
+  const username = payload.username;
+  const password = payload.password;
+  const notes = payload.notes;
+
+  if (typeof id !== "number") return null;
+  if (typeof username !== "string") return null;
+  if (typeof password !== "string") return null;
+
+  return {
+    id,
+    username,
+    password,
+    notes: typeof notes === "string" ? notes : "",
+  };
+}
 
 function App() {
   const [resultText, setResultText] = useState("");
@@ -22,102 +43,93 @@ function App() {
   const [newPassword, setNewPassword] = useState("");
   const [newNotes, setNewNotes] = useState("");
 
-  // Load accounts from database on startup
-  useEffect(() => {
-    loadAccounts();
+  const resetNewAccountForm = useCallback(() => {
+    setNewUsername("");
+    setNewPassword("");
+    setNewNotes("");
+    setShowAdd(false);
   }, []);
 
-  async function loadAccounts() {
+  const loadAccounts = useCallback(async () => {
     try {
       const result = await GetAllAccounts();
-      console.log("Loaded accounts:", result);
-      if (result && Array.isArray(result)) {
-        setAccounts(result as Account[]);
-      } else {
+      if (!Array.isArray(result)) {
         setAccounts([]);
+        return;
       }
+
+      const normalized = result
+        .map((account) => toAccount(account as AccountPayload))
+        .filter((account): account is Account => account !== null);
+
+      setAccounts(normalized);
     } catch (e) {
-      console.error("Failed to load accounts from database", e);
       setResultText("Failed to load accounts");
       setAccounts([]);
     }
-  }
+  }, []);
 
-  const updateResultText = (result: string) => setResultText(result);
+  useEffect(() => {
+    void loadAccounts();
+  }, [loadAccounts]);
 
-  async function saveNewAccount() {
+  const selectedAccount = useMemo(
+    () => accounts.find((account) => account.id === selectedId) ?? null,
+    [accounts, selectedId],
+  );
+
+  const saveNewAccount = useCallback(async () => {
     if (!newUsername || !newPassword) {
       setResultText("Username and password are required");
       return;
     }
 
     try {
-      const result = await AddAccount(newUsername, newPassword, newNotes);
-      console.log("Account added:", result);
-
-      // Clear form
-      setNewUsername("");
-      setNewPassword("");
-      setNewNotes("");
-      setShowAdd(false);
-
-      // Reload accounts from database
+      await AddAccount(newUsername, newPassword, newNotes);
+      resetNewAccountForm();
       await loadAccounts();
       setResultText("Account saved successfully!");
     } catch (e) {
-      console.error("Failed to save account", e);
       setResultText("Failed to save account: " + String(e));
     }
-  }
+  }, [loadAccounts, newNotes, newPassword, newUsername, resetNewAccountForm]);
 
-  function cancelNewAccount() {
-    setNewUsername("");
-    setNewPassword("");
-    setNewNotes("");
-    setShowAdd(false);
-  }
+  const deleteAccount = useCallback(
+    async (id: number) => {
+      try {
+        await RemoveAccount(id);
+        setAccounts((s) => s.filter((a) => a.id !== id));
+        if (selectedId === id) setSelectedId(null);
+        setResultText("Account deleted");
+      } catch (e) {
+        setResultText("Failed to delete account");
+      }
+    },
+    [selectedId],
+  );
 
-  async function deleteAccount(id: number) {
-    try {
-      await RemoveAccount(id);
-      console.log("Account deleted:", id);
-      setAccounts((s) => s.filter((a) => a.id !== id));
-      if (selectedId === id) setSelectedId(null);
-      setResultText("Account deleted");
-    } catch (e) {
-      console.error("Failed to delete account", e);
-      setResultText("Failed to delete account");
-    }
-  }
-
-  function startWithSelected() {
-    const acc = accounts.find((a) => a.id === selectedId);
-    if (!acc) {
-      updateResultText("Please select an account first.");
+  const startWithSelected = useCallback(() => {
+    if (!selectedAccount) {
+      setResultText("Please select an account first.");
       return;
     }
 
-    const opts = {
-      gridSize: 30,
-      betweenClickMs: 1500,
-      click1: "25,3",
-      click2: "21,12",
-      loginUserCell: "2,10",
-      loginPassCell: "2,12",
-      loginButtonCell: "4,25",
-      iconOffsetXPerc: 0.92,
-      iconOffsetYPerc: 0.06,
-      signOutOffsetXPerc: 0.92,
-      signOutOffsetYPerc: 0.18,
-      // include account credentials so backend logic can consume them if supported
-      accountUsername: acc.username,
-      accountPassword: acc.password,
-    } as any;
+    const options: main.V1Options = {
+      GridSize: 30,
+      BetweenClickMs: 1500,
+      Click1: "25,3",
+      Click2: "21,12",
+      LoginUserCell: "2,10",
+      LoginPassCell: "2,12",
+      LoginButtonCell: "4,25",
+      AccountUsername: selectedAccount.username,
+      AccountPassword: selectedAccount.password,
+    };
 
-    StartV1(opts)
-      .then(updateResultText)
-      .catch((e: any) => updateResultText(String(e)));
-  }
+    StartV1(options)
+      .then((message) => setResultText(message))
+      .catch((e: unknown) => setResultText(String(e)));
+  }, [selectedAccount]);
 
   return (
     <div id="App" className="min-h-screen flex items-center justify-center p-6">
@@ -211,7 +223,7 @@ function App() {
             <div className="flex justify-end gap-2">
               <button
                 className="px-3 py-1 rounded bg-slate-700 text-slate-200"
-                onClick={cancelNewAccount}
+                onClick={resetNewAccountForm}
               >
                 Cancel
               </button>

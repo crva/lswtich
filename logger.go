@@ -10,7 +10,6 @@ type logLevel string
 const (
 	levelInfo  logLevel = "INFO"
 	levelError logLevel = "ERROR"
-	levelWarn  logLevel = "WARN"
 )
 
 func log(level logLevel, component, message string) {
@@ -24,6 +23,5 @@ func logf(level logLevel, component, format string, args ...any) {
 
 func logInfo(component, message string)               { log(levelInfo, component, message) }
 func logInfof(component, format string, args ...any)  { logf(levelInfo, component, format, args...) }
-func logWarn(component, message string)               { log(levelWarn, component, message) }
 func logError(component, message string)              { log(levelError, component, message) }
 func logErrorf(component, format string, args ...any) { logf(levelError, component, format, args...) }

@@ -9,6 +9,8 @@ type App struct {
 	ctx context.Context
 }
 
+type accountResponse map[string]interface{}
+
 func NewApp() *App {
 	return &App{}
 }
@@ -30,20 +32,24 @@ func (a *App) Greet(name string) string {
 	return fmt.Sprintf("Hello %s, It's show time!", name)
 }
 
-func (a *App) AddAccount(username, password, notes string) (map[string]interface{}, error) {
-	account, err := SaveAccount(username, password, notes)
-	if err != nil {
-		logErrorf("app", "AddAccount failed for '%s': %v", username, err)
-		return nil, err
-	}
-	return map[string]interface{}{
+func toAccountResponse(account Account) accountResponse {
+	return accountResponse{
 		"id":        account.ID,
 		"username":  account.Username,
 		"password":  account.Password,
 		"notes":     account.Notes,
 		"createdAt": account.CreatedAt,
 		"updatedAt": account.UpdatedAt,
-	}, nil
+	}
+}
+
+func (a *App) AddAccount(username, password, notes string) (map[string]interface{}, error) {
+	account, err := SaveAccount(username, password, notes)
+	if err != nil {
+		logErrorf("app", "AddAccount failed for '%s': %v", username, err)
+		return nil, err
+	}
+	return toAccountResponse(*account), nil
 }
 
 func (a *App) GetAllAccounts() ([]map[string]interface{}, error) {
@@ -55,14 +61,7 @@ func (a *App) GetAllAccounts() ([]map[string]interface{}, error) {
 
 	result := make([]map[string]interface{}, 0, len(accounts))
 	for _, acc := range accounts {
-		result = append(result, map[string]interface{}{
-			"id":        acc.ID,
-			"username":  acc.Username,
-			"password":  acc.Password,
-			"notes":     acc.Notes,
-			"createdAt": acc.CreatedAt,
-			"updatedAt": acc.UpdatedAt,
-		})
+		result = append(result, toAccountResponse(acc))
 	}
 	return result, nil
 }

@@ -37,14 +37,11 @@ func SaveAccount(username, password, notes string) (*Account, error) {
 	}
 
 	logInfof("database", "Created account #%d '%s'", id, username)
-	return &Account{
-		ID:        int(id),
-		Username:  username,
-		Password:  password,
-		Notes:     notes,
-		CreatedAt: time.Now(),
-		UpdatedAt: time.Now(),
-	}, nil
+	account, err := GetAccount(int(id))
+	if err != nil {
+		return nil, fmt.Errorf("failed to read saved account: %w", err)
+	}
+	return account, nil
 }
 
 func GetAccount(id int) (*Account, error) {
@@ -89,6 +86,9 @@ func ListAccounts() ([]Account, error) {
 			return nil, fmt.Errorf("failed to scan account: %w", err)
 		}
 		accounts = append(accounts, a)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed during account iteration: %w", err)
 	}
 
 	logInfof("database", "Listed %d accounts", len(accounts))
