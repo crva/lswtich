@@ -1,6 +1,3 @@
-- [] close league of legends client
-  - [] wait for it to be completely closed
-  - [] restart the game after the account has been changed
 - [] detect if user is already disconnected
   - [] if so prevent disconnecting code part
 - [] empty username/password field if already filled before input
