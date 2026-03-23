@@ -22,6 +22,10 @@ export function GetRiotClientPath() {
   return window['go']['main']['App']['GetRiotClientPath']();
 }
 
+export function GetShowLogsPanel() {
+  return window['go']['main']['App']['GetShowLogsPanel']();
+}
+
 export function Greet(arg1) {
   return window['go']['main']['App']['Greet'](arg1);
 }
@@ -32,6 +36,10 @@ export function RemoveAccount(arg1) {
 
 export function SaveRiotClientPath(arg1) {
   return window['go']['main']['App']['SaveRiotClientPath'](arg1);
+}
+
+export function SaveShowLogsPanel(arg1) {
+  return window['go']['main']['App']['SaveShowLogsPanel'](arg1);
 }
 
 export function StartV1(arg1) {

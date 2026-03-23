@@ -16,11 +16,11 @@ func main() {
 
 	err := wails.Run(&options.App{
 		Title:         "lswitch",
-		Width:         1120,
+		Width:         500,
 		Height:        760,
-		MinWidth:      960,
+		MinWidth:      460,
 		MinHeight:     620,
-		DisableResize: false,
+		DisableResize: true,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},

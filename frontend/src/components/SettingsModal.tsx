@@ -3,20 +3,26 @@ import { Button, Input } from "./ui";
 
 type SettingsModalProps = {
   initialRiotClientPath: string;
+  initialShowLogsPanel: boolean;
   onBrowse: () => Promise<string>;
-  onSave: (riotClientPath: string) => Promise<void>;
+  onSave: (settings: {
+    riotClientPath: string;
+    showLogsPanel: boolean;
+  }) => Promise<void>;
   onClose?: () => void;
   canClose?: boolean;
 };
 
 export function SettingsModal({
   initialRiotClientPath,
+  initialShowLogsPanel,
   onBrowse,
   onSave,
   onClose,
   canClose = true,
 }: SettingsModalProps) {
   const [riotClientPath, setRiotClientPath] = useState(initialRiotClientPath);
+  const [showLogsPanel, setShowLogsPanel] = useState(initialShowLogsPanel);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -37,14 +43,17 @@ export function SettingsModal({
     setIsSaving(true);
     setError("");
     try {
-      await onSave(riotClientPath.trim());
+      await onSave({
+        riotClientPath: riotClientPath.trim(),
+        showLogsPanel,
+      });
       onClose?.();
     } catch (saveError) {
       setError(String(saveError));
     } finally {
       setIsSaving(false);
     }
-  }, [onClose, onSave, riotClientPath]);
+  }, [onClose, onSave, riotClientPath, showLogsPanel]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
@@ -71,11 +80,26 @@ export function SettingsModal({
             placeholder="C:\\Riot Games\\Riot Client\\RiotClientServices.exe"
           />
 
+          <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-950/40 px-3 py-2 text-sm text-slate-200">
+            <input
+              type="checkbox"
+              checked={showLogsPanel}
+              onChange={(event) => setShowLogsPanel(event.target.checked)}
+              disabled={isSaving}
+              className="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-sky-400"
+            />
+            Show runtime logs panel (uses expanded window size)
+          </label>
+
           {error ? <p className="text-sm text-rose-300">{error}</p> : null}
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
-          <Button onClick={handleBrowse} variant="secondary" disabled={isSaving}>
+          <Button
+            onClick={handleBrowse}
+            variant="secondary"
+            disabled={isSaving}
+          >
             Browse...
           </Button>
           {canClose ? (

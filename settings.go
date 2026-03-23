@@ -9,6 +9,7 @@ import (
 )
 
 const riotClientPathSettingKey = "riot_client_path"
+const showLogsPanelSettingKey = "show_logs_panel"
 
 func GetSetting(key string) (string, error) {
 	db := GetDB()
@@ -52,6 +53,24 @@ func GetRiotClientPath() (string, error) {
 	return GetSetting(riotClientPathSettingKey)
 }
 
+func GetShowLogsPanel() (bool, error) {
+	rawValue, err := GetSetting(showLogsPanelSettingKey)
+	if err != nil {
+		return false, err
+	}
+
+	normalized := strings.TrimSpace(strings.ToLower(rawValue))
+	switch normalized {
+	case "1", "true", "yes", "on":
+		return true, nil
+	case "", "0", "false", "no", "off":
+		return false, nil
+	default:
+		logWarnf("settings", "Invalid '%s' value '%s', defaulting to false", showLogsPanelSettingKey, rawValue)
+		return false, nil
+	}
+}
+
 func SetRiotClientPath(path string) error {
 	normalizedPath := strings.TrimSpace(path)
 	if normalizedPath == "" {
@@ -70,6 +89,21 @@ func SetRiotClientPath(path string) error {
 	}
 
 	logInfo("settings", "Persisted Riot client path to database")
+	return nil
+}
+
+func SetShowLogsPanel(enabled bool) error {
+	value := "false"
+	if enabled {
+		value = "true"
+	}
+
+	if err := SetSetting(showLogsPanelSettingKey, value); err != nil {
+		logErrorf("settings", "Failed writing show logs preference to DB: %v", err)
+		return err
+	}
+
+	logInfof("settings", "Persisted show logs preference: %t", enabled)
 	return nil
 }
 

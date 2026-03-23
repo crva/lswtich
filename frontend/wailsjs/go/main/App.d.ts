@@ -12,11 +12,15 @@ export function GetAllAccounts():Promise<Array<Record<string, any>>>;
 
 export function GetRiotClientPath():Promise<string>;
 
+export function GetShowLogsPanel():Promise<boolean>;
+
 export function Greet(arg1:string):Promise<string>;
 
 export function RemoveAccount(arg1:number):Promise<void>;
 
 export function SaveRiotClientPath(arg1:string):Promise<void>;
+
+export function SaveShowLogsPanel(arg1:boolean):Promise<void>;
 
 export function StartV1(arg1:main.V1Options):Promise<string>;
 

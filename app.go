@@ -122,6 +122,27 @@ func (a *App) SaveRiotClientPath(path string) error {
 	return nil
 }
 
+func (a *App) GetShowLogsPanel() (bool, error) {
+	showLogs, err := GetShowLogsPanel()
+	if err != nil {
+		logErrorf("settings", "Failed to read show logs preference: %v", err)
+		return false, err
+	}
+
+	logInfof("settings", "Loaded show logs preference: %t", showLogs)
+	return showLogs, nil
+}
+
+func (a *App) SaveShowLogsPanel(showLogs bool) error {
+	logInfof("settings", "Saving show logs preference: %t", showLogs)
+	if err := SetShowLogsPanel(showLogs); err != nil {
+		logErrorf("settings", "Failed to save show logs preference: %v", err)
+		return err
+	}
+
+	return nil
+}
+
 func (a *App) ChooseRiotClientPath() (string, error) {
 	logInfo("settings", "Opening file picker for Riot client executable")
 	selectedPath, err := a.openRiotClientPathDialog("Locate RiotClientServices.exe")

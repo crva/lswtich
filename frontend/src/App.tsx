@@ -3,11 +3,14 @@ import {
   AddAccount,
   ChooseRiotClientPath,
   GetAllAccounts,
+  GetShowLogsPanel,
   GetRiotClientPath,
   RemoveAccount,
   SaveRiotClientPath,
+  SaveShowLogsPanel,
   StartV1,
 } from "../wailsjs/go/main/App";
+import { WindowSetMinSize, WindowSetSize } from "../wailsjs/runtime/runtime";
 import { main } from "../wailsjs/go/models";
 import { AccountList } from "./components/AccountList";
 import { AddAccountModal } from "./components/AddAccountModal";
@@ -16,6 +19,9 @@ import { SettingsModal } from "./components/SettingsModal";
 import { Button } from "./components/ui";
 import { useBackendLogs } from "./hooks/useBackendLogs";
 import { Account, toAccount } from "./types/accounts";
+
+const EXPANDED_WINDOW_SIZE = { width: 1120, height: 760, minWidth: 960 };
+const COMPACT_WINDOW_SIZE = { width: 500, height: 760, minWidth: 460 };
 
 function App() {
   const [statusText, setStatusText] = useState("Ready");
@@ -27,6 +33,7 @@ function App() {
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
   const [isLaunching, setIsLaunching] = useState(false);
   const [riotClientPath, setRiotClientPath] = useState("");
+  const [showLogsPanel, setShowLogsPanel] = useState(false);
 
   const { logs, clearLogs, hasErrors } = useBackendLogs();
 
@@ -52,13 +59,19 @@ function App() {
     }
   }, []);
 
-  const loadRiotClientPath = useCallback(async () => {
+  const loadSettings = useCallback(async () => {
     setIsLoadingSettings(true);
     try {
-      const result = await GetRiotClientPath();
-      setRiotClientPath(typeof result === "string" ? result : "");
+      const [pathResult, showLogsResult] = await Promise.all([
+        GetRiotClientPath(),
+        GetShowLogsPanel(),
+      ]);
+
+      setRiotClientPath(typeof pathResult === "string" ? pathResult : "");
+      setShowLogsPanel(Boolean(showLogsResult));
     } catch {
       setRiotClientPath("");
+      setShowLogsPanel(false);
     } finally {
       setIsLoadingSettings(false);
     }
@@ -66,8 +79,20 @@ function App() {
 
   useEffect(() => {
     void loadAccounts();
-    void loadRiotClientPath();
-  }, [loadAccounts, loadRiotClientPath]);
+    void loadSettings();
+  }, [loadAccounts, loadSettings]);
+
+  useEffect(() => {
+    if (isLoadingSettings) {
+      return;
+    }
+
+    const windowSize = showLogsPanel
+      ? EXPANDED_WINDOW_SIZE
+      : COMPACT_WINDOW_SIZE;
+    WindowSetMinSize(windowSize.minWidth, 620);
+    WindowSetSize(windowSize.width, windowSize.height);
+  }, [isLoadingSettings, showLogsPanel]);
 
   const selectedAccount = useMemo(
     () => accounts.find((account) => account.id === selectedId) ?? null,
@@ -149,17 +174,30 @@ function App() {
     }
   }, []);
 
-  const handleSaveRiotClientPath = useCallback(async (path: string) => {
-    await SaveRiotClientPath(path);
-    setRiotClientPath(path);
-    setStatusText("Saved Riot client path");
-  }, []);
+  const handleSaveSettings = useCallback(
+    async (settings: { riotClientPath: string; showLogsPanel: boolean }) => {
+      await Promise.all([
+        SaveRiotClientPath(settings.riotClientPath),
+        SaveShowLogsPanel(settings.showLogsPanel),
+      ]);
+      setRiotClientPath(settings.riotClientPath);
+      setShowLogsPanel(settings.showLogsPanel);
+      setStatusText("Saved settings");
+    },
+    [],
+  );
 
   return (
     <main className="relative min-h-screen overflow-hidden p-4 text-slate-100 md:p-6">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_10%,rgba(56,189,248,0.24),transparent_35%),radial-gradient(circle_at_85%_20%,rgba(14,165,233,0.16),transparent_30%)]" />
 
-      <div className="relative mx-auto flex h-[calc(100vh-2rem)] max-w-7xl min-h-[620px] flex-col gap-4 md:h-[calc(100vh-3rem)] lg:grid lg:grid-cols-[360px_1fr]">
+      <div
+        className={`relative mx-auto h-[calc(100vh-2rem)] min-h-[620px] gap-4 md:h-[calc(100vh-3rem)] ${
+          showLogsPanel
+            ? "flex max-w-7xl flex-col lg:grid lg:grid-cols-[360px_1fr]"
+            : "flex max-w-[500px] flex-col"
+        }`}
+      >
         <section className="flex min-h-0 flex-col rounded-2xl border border-slate-700 bg-slate-900/70 p-4 shadow-xl shadow-slate-950/40 backdrop-blur">
           <header className="mb-4 border-b border-slate-700 pb-4">
             <p className="text-xs uppercase tracking-[0.18em] text-sky-300">
@@ -218,7 +256,7 @@ function App() {
           </div>
         </section>
 
-        <LogViewer logs={logs} onClear={clearLogs} />
+        {showLogsPanel ? <LogViewer logs={logs} onClear={clearLogs} /> : null}
       </div>
 
       {showAddModal && (
@@ -231,8 +269,9 @@ function App() {
       {showSettingsModal && (
         <SettingsModal
           initialRiotClientPath={riotClientPath}
+          initialShowLogsPanel={showLogsPanel}
           onBrowse={handleBrowseRiotClientPath}
-          onSave={handleSaveRiotClientPath}
+          onSave={handleSaveSettings}
           onClose={() => setShowSettingsModal(false)}
         />
       )}
@@ -240,8 +279,9 @@ function App() {
       {requiresRiotPathSetup && (
         <SettingsModal
           initialRiotClientPath={riotClientPath}
+          initialShowLogsPanel={showLogsPanel}
           onBrowse={handleBrowseRiotClientPath}
-          onSave={handleSaveRiotClientPath}
+          onSave={handleSaveSettings}
           canClose={false}
         />
       )}
