@@ -22,7 +22,7 @@ func InitDatabase() error {
 		return fmt.Errorf("failed to create data directory: %w", err)
 	}
 
-	dbPath := filepath.Join(dataDir, "accounts.db")
+	dbPath := filepath.Join(dataDir, "settings.db")
 
 	var err error
 	db, err = sql.Open("sqlite", "file:"+dbPath+"?cache=shared&mode=rwc")
@@ -46,6 +46,12 @@ func InitDatabase() error {
 		password TEXT NOT NULL,
 		notes TEXT,
 		created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);
+
+	CREATE TABLE IF NOT EXISTS settings (
+		key TEXT PRIMARY KEY,
+		value TEXT NOT NULL,
 		updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 	);`
 

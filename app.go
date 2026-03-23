@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"path/filepath"
+	"strings"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -91,4 +93,59 @@ func (a *App) UpdateAccountInfo(id int, username, password, notes string) error 
 
 func (a *App) RemoveAccount(id int) error {
 	return DeleteAccount(id)
+}
+
+func (a *App) GetRiotClientPath() (string, error) {
+	path, err := GetRiotClientPath()
+	if err != nil {
+		logErrorf("settings", "Failed to read Riot client path: %v", err)
+		return "", err
+	}
+
+	if strings.TrimSpace(path) == "" {
+		logWarn("settings", "Riot client path is not configured")
+	} else {
+		logInfof("settings", "Loaded Riot client path (%s)", filepath.Base(path))
+	}
+
+	return path, nil
+}
+
+func (a *App) SaveRiotClientPath(path string) error {
+	logInfo("settings", "Saving Riot client path from settings modal")
+	if err := SetRiotClientPath(path); err != nil {
+		logErrorf("settings", "Failed to save Riot client path: %v", err)
+		return err
+	}
+
+	logInfof("settings", "Riot client path saved (%s)", filepath.Base(strings.TrimSpace(path)))
+	return nil
+}
+
+func (a *App) ChooseRiotClientPath() (string, error) {
+	logInfo("settings", "Opening file picker for Riot client executable")
+	selectedPath, err := a.openRiotClientPathDialog("Locate RiotClientServices.exe")
+	if err != nil {
+		logErrorf("settings", "Riot client picker failed: %v", err)
+		return "", err
+	}
+
+	normalized := strings.TrimSpace(selectedPath)
+	if normalized == "" {
+		logInfo("settings", "Riot client picker canceled by user")
+		return "", nil
+	}
+
+	logInfof("settings", "Selected Riot client path candidate (%s) - awaiting save", filepath.Base(normalized))
+	return normalized, nil
+}
+
+func (a *App) openRiotClientPathDialog(title string) (string, error) {
+	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title:            title,
+		DefaultDirectory: `C:\Riot Games\Riot Client`,
+		Filters: []runtime.FileFilter{
+			{DisplayName: "Executables (*.exe)", Pattern: "*.exe"},
+		},
+	})
 }

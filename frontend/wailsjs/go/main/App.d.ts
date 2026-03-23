@@ -4,13 +4,19 @@ import {main} from '../models';
 
 export function AddAccount(arg1:string,arg2:string,arg3:string):Promise<Record<string, any>>;
 
+export function ChooseRiotClientPath():Promise<string>;
+
 export function GetAccountCredentials(arg1:number):Promise<Record<string, string>>;
 
 export function GetAllAccounts():Promise<Array<Record<string, any>>>;
 
+export function GetRiotClientPath():Promise<string>;
+
 export function Greet(arg1:string):Promise<string>;
 
 export function RemoveAccount(arg1:number):Promise<void>;
+
+export function SaveRiotClientPath(arg1:string):Promise<void>;
 
 export function StartV1(arg1:main.V1Options):Promise<string>;
 

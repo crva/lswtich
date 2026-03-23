@@ -6,6 +6,10 @@ export function AddAccount(arg1, arg2, arg3) {
   return window['go']['main']['App']['AddAccount'](arg1, arg2, arg3);
 }
 
+export function ChooseRiotClientPath() {
+  return window['go']['main']['App']['ChooseRiotClientPath']();
+}
+
 export function GetAccountCredentials(arg1) {
   return window['go']['main']['App']['GetAccountCredentials'](arg1);
 }
@@ -14,12 +18,20 @@ export function GetAllAccounts() {
   return window['go']['main']['App']['GetAllAccounts']();
 }
 
+export function GetRiotClientPath() {
+  return window['go']['main']['App']['GetRiotClientPath']();
+}
+
 export function Greet(arg1) {
   return window['go']['main']['App']['Greet'](arg1);
 }
 
 export function RemoveAccount(arg1) {
   return window['go']['main']['App']['RemoveAccount'](arg1);
+}
+
+export function SaveRiotClientPath(arg1) {
+  return window['go']['main']['App']['SaveRiotClientPath'](arg1);
 }
 
 export function StartV1(arg1) {

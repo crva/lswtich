@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AddAccount,
+  ChooseRiotClientPath,
   GetAllAccounts,
+  GetRiotClientPath,
   RemoveAccount,
+  SaveRiotClientPath,
   StartV1,
 } from "../wailsjs/go/main/App";
 import { main } from "../wailsjs/go/models";
 import { AccountList } from "./components/AccountList";
 import { AddAccountModal } from "./components/AddAccountModal";
 import { LogViewer } from "./components/LogViewer";
+import { SettingsModal } from "./components/SettingsModal";
 import { Button } from "./components/ui";
 import { useBackendLogs } from "./hooks/useBackendLogs";
 import { Account, toAccount } from "./types/accounts";
@@ -18,8 +22,11 @@ function App() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(true);
   const [isLaunching, setIsLaunching] = useState(false);
+  const [riotClientPath, setRiotClientPath] = useState("");
 
   const { logs, clearLogs, hasErrors } = useBackendLogs();
 
@@ -45,14 +52,30 @@ function App() {
     }
   }, []);
 
+  const loadRiotClientPath = useCallback(async () => {
+    setIsLoadingSettings(true);
+    try {
+      const result = await GetRiotClientPath();
+      setRiotClientPath(typeof result === "string" ? result : "");
+    } catch {
+      setRiotClientPath("");
+    } finally {
+      setIsLoadingSettings(false);
+    }
+  }, []);
+
   useEffect(() => {
     void loadAccounts();
-  }, [loadAccounts]);
+    void loadRiotClientPath();
+  }, [loadAccounts, loadRiotClientPath]);
 
   const selectedAccount = useMemo(
     () => accounts.find((account) => account.id === selectedId) ?? null,
     [accounts, selectedId],
   );
+
+  const requiresRiotPathSetup =
+    !isLoadingSettings && riotClientPath.trim().length === 0;
 
   const handleSaveAccount = useCallback(
     async (username: string, password: string, notes: string) => {
@@ -102,6 +125,11 @@ function App() {
 
     setIsLaunching(true);
     try {
+      if (!riotClientPath) {
+        setStatusText("Set Riot client path in Settings before launching");
+        return;
+      }
+
       const message = await StartV1(options);
       setStatusText(message);
     } catch (error) {
@@ -109,7 +137,23 @@ function App() {
     } finally {
       setIsLaunching(false);
     }
-  }, [selectedAccount]);
+  }, [riotClientPath, selectedAccount]);
+
+  const handleBrowseRiotClientPath = useCallback(async () => {
+    try {
+      const chosenPath = await ChooseRiotClientPath();
+      return chosenPath ?? "";
+    } catch (error) {
+      setStatusText(`Failed to choose Riot client path: ${String(error)}`);
+      return "";
+    }
+  }, []);
+
+  const handleSaveRiotClientPath = useCallback(async (path: string) => {
+    await SaveRiotClientPath(path);
+    setRiotClientPath(path);
+    setStatusText("Saved Riot client path");
+  }, []);
 
   return (
     <main className="relative min-h-screen overflow-hidden p-4 text-slate-100 md:p-6">
@@ -138,6 +182,13 @@ function App() {
           <div className="mb-3 flex gap-2">
             <Button onClick={() => setShowAddModal(true)} className="flex-1">
               Add Account
+            </Button>
+            <Button
+              onClick={() => setShowSettingsModal(true)}
+              variant="ghost"
+              className="flex-1"
+            >
+              Settings
             </Button>
             <Button
               onClick={handleStart}
@@ -174,6 +225,24 @@ function App() {
         <AddAccountModal
           onClose={() => setShowAddModal(false)}
           onSave={handleSaveAccount}
+        />
+      )}
+
+      {showSettingsModal && (
+        <SettingsModal
+          initialRiotClientPath={riotClientPath}
+          onBrowse={handleBrowseRiotClientPath}
+          onSave={handleSaveRiotClientPath}
+          onClose={() => setShowSettingsModal(false)}
+        />
+      )}
+
+      {requiresRiotPathSetup && (
+        <SettingsModal
+          initialRiotClientPath={riotClientPath}
+          onBrowse={handleBrowseRiotClientPath}
+          onSave={handleSaveRiotClientPath}
+          canClose={false}
         />
       )}
     </main>

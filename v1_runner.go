@@ -51,12 +51,29 @@ type V1Options struct {
 
 func (a *App) StartV1(opts V1Options) string {
 	go func() {
+		riotClientPath, err := GetRiotClientPath()
+		if err != nil {
+			logErrorf("runner", "Unable to read Riot client path from settings: %v", err)
+			return
+		}
+		if strings.TrimSpace(riotClientPath) == "" {
+			logError("runner", "Riot client path is not set. Open Settings and configure RiotClientServices.exe")
+			return
+		}
+		if err := validateRiotClientPath(riotClientPath); err != nil {
+			logErrorf("runner", "Configured Riot client path is invalid: %v", err)
+			return
+		}
+
 		logInfo("runner", "Closing league...")
 		closeLeague()
 
 		time.Sleep(1 * time.Second)
 		logInfo("runner", "Starting riot client...")
-		startRiotClient()
+		if err := startRiotClient(riotClientPath); err != nil {
+			logErrorf("runner", "Failed to start riot client: %v", err)
+			return
+		}
 
 		logInfo("runner", "Waiting for riot window...")
 		waitForRiotClientWindow()
@@ -72,7 +89,10 @@ func (a *App) StartV1(opts V1Options) string {
 
 		time.Sleep(12 * time.Second)
 		logInfo("runner", "Launching league...")
-		startLeague()
+		if err := startLeague(riotClientPath); err != nil {
+			logErrorf("runner", "Failed to launch league: %v", err)
+			return
+		}
 
 		logInfo("runner", "Done")
 
@@ -90,26 +110,30 @@ func closeLeague() {
 	}
 }
 
-func startRiotClient() {
+func startRiotClient(riotClientPath string) error {
 	cmd := exec.Command(
-		`C:\Riot Games\Riot Client\RiotClientServices.exe`,
+		riotClientPath,
 	)
 
 	if err := cmd.Start(); err != nil {
-		logErrorf("runner", "Failed to start riot client: %v", err)
+		return err
 	}
+
+	return nil
 }
 
-func startLeague() {
+func startLeague(riotClientPath string) error {
 	cmd := exec.Command(
-		`C:\Riot Games\Riot Client\RiotClientServices.exe`,
+		riotClientPath,
 		"--launch-product=league_of_legends",
 		"--launch-patchline=live",
 	)
 
 	if err := cmd.Start(); err != nil {
-		logErrorf("runner", "Failed to launch league: %v", err)
+		return err
 	}
+
+	return nil
 }
 
 func waitForRiotClientWindow() syscall.Handle {
